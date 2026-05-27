@@ -1,41 +1,41 @@
-'use strict';
+import { readFileSync } from "node:fs";
+import { createServer } from "node:https";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+import { WebSocket, WebSocketServer } from "ws";
 
-const https = require('https');
-const fs = require('fs');
+const here = dirname(fileURLToPath(import.meta.url));
+const fixtures = resolve(here, "..", "test", "fixtures");
 
-const { WebSocket, WebSocketServer } = require('..');
-
-const server = https.createServer({
-  cert: fs.readFileSync('../test/fixtures/certificate.pem'),
-  key: fs.readFileSync('../test/fixtures/key.pem')
+const server = createServer({
+  cert: readFileSync(resolve(fixtures, "certificate.pem")),
+  key: readFileSync(resolve(fixtures, "key.pem")),
 });
 
 const wss = new WebSocketServer({ server });
 
-wss.on('connection', function connection(ws) {
-  ws.on('error', console.error);
+wss.on("connection", (ws) => {
+  ws.on("error", console.error);
 
-  ws.on('message', function message(msg) {
+  ws.on("message", (msg) => {
     console.log(msg.toString());
   });
 });
 
-server.listen(function listening() {
+server.listen(() => {
   //
-  // If the `rejectUnauthorized` option is not `false`, the server certificate
-  // is verified against a list of well-known CAs. An 'error' event is emitted
-  // if verification fails.
+  // The certificate used here is self-signed, so `rejectUnauthorized` is
+  // disabled. In a real client connecting to a public server, leave it on
+  // (the default) so the certificate chain is verified.
   //
-  // The certificate used in this example is self-signed so `rejectUnauthorized`
-  // is set to `false`.
-  //
-  const ws = new WebSocket(`wss://localhost:${server.address().port}`, {
-    rejectUnauthorized: false
+  const { port } = server.address();
+  const ws = new WebSocket(`wss://localhost:${port}`, {
+    rejectUnauthorized: false,
   });
 
-  ws.on('error', console.error);
+  ws.on("error", console.error);
 
-  ws.on('open', function open() {
-    ws.send('All glory to WebSockets!');
+  ws.on("open", () => {
+    ws.send("All glory to WebSockets!");
   });
 });

@@ -1,0 +1,18 @@
+# Coverage directory
+coverage
+
+# Generated docs
+docs
+
+# Upstream-style examples and reference docs — not part of our reformat pass
+examples
+doc
+
+# Upstream-style README — not part of our reformatting pass
+README.md
+
+# Local IDE / agent configuration and upstream GitHub configs
+.claude
+.cursor
+.vscode
+.github

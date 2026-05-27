@@ -1,0 +1,8 @@
+{
+  "out": "docs",
+  "entryPoints": ["./index.ts"],
+  "name": "ws",
+  "exclude": ["test/**/*"],
+  "hideGenerator": true,
+  "gitRevision": "master"
+}

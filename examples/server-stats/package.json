@@ -3,7 +3,9 @@
   "name": "serverstats",
   "version": "0.0.0",
   "repository": "websockets/ws",
+  "type": "module",
   "dependencies": {
-    "express": "^4.16.4"
+    "express": "^4.16.4",
+    "ws": "file:../.."
   }
 }

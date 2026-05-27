@@ -1,35 +1,33 @@
-'use strict';
+import { createServer } from "node:http";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import express from "express";
+import { WebSocketServer } from "ws";
 
-const express = require('express');
-const path = require('path');
-const { createServer } = require('http');
-
-const { WebSocketServer } = require('../..');
+const here = dirname(fileURLToPath(import.meta.url));
 
 const app = express();
-app.use(express.static(path.join(__dirname, '/public')));
+app.use(express.static(join(here, "public")));
 
 const server = createServer(app);
 const wss = new WebSocketServer({ server });
 
-wss.on('connection', function (ws) {
-  const id = setInterval(function () {
-    ws.send(JSON.stringify(process.memoryUsage()), function () {
-      //
-      // Ignore errors.
-      //
+wss.on("connection", (ws) => {
+  const id = setInterval(() => {
+    ws.send(JSON.stringify(process.memoryUsage()), () => {
+      // Ignore write errors — the connection may have closed mid-flight.
     });
   }, 100);
-  console.log('started client interval');
+  console.log("started client interval");
 
-  ws.on('error', console.error);
+  ws.on("error", console.error);
 
-  ws.on('close', function () {
-    console.log('stopping client interval');
+  ws.on("close", () => {
+    console.log("stopping client interval");
     clearInterval(id);
   });
 });
 
-server.listen(8080, function () {
-  console.log('Listening on http://localhost:8080');
+server.listen(8080, () => {
+  console.log("Listening on http://localhost:8080");
 });

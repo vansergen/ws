@@ -1,83 +1,113 @@
 name: CI
 
-on:
-  - push
-  - pull_request
-
-permissions: {}
+on: push
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+
     strategy:
       matrix:
-        arch:
-          - x64
-        node:
-          - 10
-          - 12
-          - 14
-          - 16
-          - 18
-          - 20
-          - 22
-          - 24
-          - 26
-        os:
-          - macOS-latest
-          - ubuntu-latest
-          - windows-latest
-        include:
-          - arch: x86
-            node: 10
-            os: windows-latest
-          - arch: x86
-            node: 12
-            os: windows-latest
-          - arch: x86
-            node: 14
-            os: windows-latest
-          - arch: x86
-            node: 16
-            os: windows-latest
-          - arch: x86
-            node: 20
-            os: windows-latest
-          - arch: x86
-            node: 22
-            os: windows-latest
+        node-version: [24, 26]
+
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-node@v6
         with:
-          node-version: ${{ matrix.node }}
-          architecture: ${{ matrix.arch }}
-          cache: npm
-          cache-dependency-path: ./package.json
-      - run: npm install
-      - run: npm run lint
-        if:
-          matrix.os == 'ubuntu-latest' && matrix.node == 24 && matrix.arch ==
-          'x64'
-      - run: npm test
-      - run: |
-          id=$(node -e "console.log(crypto.randomBytes(16).toString('hex'))")
+          node-version: ${{ matrix.node-version }}
+          check-latest: true
 
-          echo "job_id=$id" >> $GITHUB_OUTPUT
-        id: get_job_id
-        shell: bash
-      - uses: coverallsapp/github-action@v2
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prettier
+        run: npm run prettier
+
+      - name: ESLint
+        run: npm run eslint
+
+      - name: Commitlint
+        run: npm run commitlint
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack (test)
+        run: npm pack --dry-run
+
+      - name: Docs
+        run: npm run docs:build
+
+      - name: Coverage
+        run: npm run coverage
+
+      - name: Coveralls
+        uses: coverallsapp/github-action@master
         with:
-          flag-name:
-            ${{ steps.get_job_id.outputs.job_id }} (Node.js ${{ matrix.node }}
-            ${{ matrix.arch }} on ${{ matrix.os }})
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.github_token }}
+          flag-name: Node.js v${{ matrix.node-version }}
           parallel: true
+
   coverage:
-    needs: test
+    needs: [test]
+
     runs-on: ubuntu-latest
+
     steps:
-      - uses: coverallsapp/github-action@v2
+      - name: Coveralls Finished
+        uses: coverallsapp/github-action@master
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.github_token }}
           parallel-finished: true
+
+  release:
+    if: ${{ github.ref == 'refs/heads/master' }}
+
+    needs: [test, coverage]
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          check-latest: true
+
+      - name: Import GPG key
+        run: echo $GPG_KEY | base64 --decode | gpg --batch --import
+        env:
+          GPG_KEY: ${{ secrets.GPG_KEY }}
+
+      - name: Add the custom gpg executable
+        run: |
+          rm -rf /tmp/gpg.sh
+          echo 'gpg --batch --pinentry-mode=loopback --passphrase $GPG_KEY_PASSPHRASE $@' >> /tmp/gpg.sh
+          chmod +x /tmp/gpg.sh
+
+      - name: Setup git
+        run: |
+          git config commit.gpgsign true
+          git config user.signingkey $GPG_KEY_ID
+          git config gpg.program /tmp/gpg.sh
+        env:
+          GPG_KEY_ID: ${{ secrets.GPG_KEY_ID }}
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Release
+        run: npx semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GPG_KEY_PASSPHRASE: ${{ secrets.GPG_KEY_PASSPHRASE }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

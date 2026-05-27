@@ -1,35 +1,28 @@
-'use strict';
-
-const benchmark = require('benchmark');
-const crypto = require('crypto');
-
-const WebSocket = require('..');
-
-const Receiver = WebSocket.Receiver;
-const Sender = WebSocket.Sender;
+import { randomBytes } from "node:crypto";
+import benchmark from "benchmark";
+import { Receiver, Sender } from "../dist/index.js";
 
 const options = {
   fin: true,
   rsv1: false,
   mask: true,
-  readOnly: false
+  readOnly: false,
 };
 
 function createBinaryFrame(length) {
-  const list = Sender.frame(crypto.randomBytes(length), {
+  const list = Sender.frame(randomBytes(length), {
     opcode: 0x02,
-    ...options
+    ...options,
   });
-
   return Buffer.concat(list);
 }
 
 const pingFrame1 = Buffer.concat(
-  Sender.frame(crypto.randomBytes(5), { opcode: 0x09, ...options })
+  Sender.frame(randomBytes(5), { opcode: 0x09, ...options }),
 );
 
-const textFrame = Buffer.from('819461616161' + '61'.repeat(20), 'hex');
-const pingFrame2 = Buffer.from('8980146e915a', 'hex');
+const textFrame = Buffer.from("819461616161" + "61".repeat(20), "hex");
+const pingFrame2 = Buffer.from("8980146e915a", "hex");
 const binaryFrame1 = createBinaryFrame(125);
 const binaryFrame2 = createBinaryFrame(65535);
 const binaryFrame3 = createBinaryFrame(200 * 1024);
@@ -37,59 +30,61 @@ const binaryFrame4 = createBinaryFrame(1024 * 1024);
 
 const suite = new benchmark.Suite();
 const receiver = new Receiver({
-  binaryType: 'nodebuffer',
+  binaryType: "nodebuffer",
   extensions: {},
   isServer: true,
-  skipUTF8Validation: false
+  skipUTF8Validation: false,
 });
 
-suite.add('ping frame (5 bytes payload)', {
+suite.add("ping frame (5 bytes payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(pingFrame1, deferred.resolve.bind(deferred));
-  }
+  },
 });
-suite.add('ping frame (no payload)', {
+suite.add("ping frame (no payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(pingFrame2, deferred.resolve.bind(deferred));
-  }
+  },
 });
-suite.add('text frame (20 bytes payload)', {
+suite.add("text frame (20 bytes payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(textFrame, deferred.resolve.bind(deferred));
-  }
+  },
 });
-suite.add('binary frame (125 bytes payload)', {
+suite.add("binary frame (125 bytes payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(binaryFrame1, deferred.resolve.bind(deferred));
-  }
+  },
 });
-suite.add('binary frame (65535 bytes payload)', {
+suite.add("binary frame (65535 bytes payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(binaryFrame2, deferred.resolve.bind(deferred));
-  }
+  },
 });
-suite.add('binary frame (200 KiB payload)', {
+suite.add("binary frame (200 KiB payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(binaryFrame3, deferred.resolve.bind(deferred));
-  }
+  },
 });
-suite.add('binary frame (1 MiB payload)', {
+suite.add("binary frame (1 MiB payload)", {
   defer: true,
   fn: (deferred) => {
     receiver.write(binaryFrame4, deferred.resolve.bind(deferred));
-  }
+  },
 });
 
-suite.on('cycle', (e) => console.log(e.target.toString()));
+suite.on("cycle", (e) => {
+  console.log(e.target.toString());
+});
 
-if (require.main === module) {
+if (import.meta.url === `file://${process.argv[1]}`) {
   suite.run({ async: true });
-} else {
-  module.exports = suite;
 }
+
+export default suite;

@@ -1,0 +1,46 @@
+# `package.json#files` whitelist is the source of truth for what ships in
+# the tarball. This file is a defense-in-depth fallback — keep it minimal.
+
+# Coverage directory
+coverage/*
+
+# Environment files
+.env
+.env.*
+
+# Local IDE / agent configuration
+.claude/*
+.cursor/*
+.vscode/*
+
+# GitHub folder
+.github/*
+
+# Tests, benchmarks, examples, docs
+test/*
+dist/test/*
+bench/*
+examples/*
+doc/*
+docs/*
+
+# Tooling configs
+.commitlintrc.json
+eslint.config.js
+.husky
+.lintstagedrc.json
+.prettierignore
+.releaserc.json
+.snyk
+tsconfig.json
+tsconfig.build.json
+typedoc.json
+
+# Repository docs
+CODE_OF_CONDUCT.md
+SECURITY.md
+FUNDING.json
+
+# Source files (shipped only as compiled output under dist/)
+src/*
+index.ts

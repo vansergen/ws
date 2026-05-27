@@ -1,28 +1,23 @@
-'use strict';
+import { dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const pluginPrettierRecommended = require('eslint-plugin-prettier/recommended');
-const globals = require('globals');
-const js = require('@eslint/js');
+import config from "@binden/eslint-config-ts";
 
-module.exports = [
-  js.configs.recommended,
+export default [
+  ...config,
+  { ignores: ["dist/*", "docs/*", "coverage/*"] },
   {
-    ignores: ['.nyc_output/', '.vscode/', 'coverage/', 'node_modules/'],
-    languageOptions: {
-      ecmaVersion: 'latest',
-      globals: {
-        ...globals.browser,
-        ...globals.mocha,
-        ...globals.node
-      },
-      sourceType: 'module'
-    },
     rules: {
-      'no-console': 'off',
-      'no-unused-vars': ['error', { caughtErrors: 'none' }],
-      'no-var': 'error',
-      'prefer-const': 'error'
-    }
+      "@typescript-eslint/prefer-promise-reject-errors": "warn",
+      "sort-imports": "off",
+    },
   },
-  pluginPrettierRecommended
+  {
+    languageOptions: {
+      parserOptions: {
+        project: "tsconfig.json",
+        tsconfigRootDir: dirname(fileURLToPath(import.meta.url)),
+      },
+    },
+  },
 ];

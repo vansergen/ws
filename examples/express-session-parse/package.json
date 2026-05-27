@@ -3,8 +3,10 @@
   "name": "express-session-parse",
   "version": "0.0.0",
   "repository": "websockets/ws",
+  "type": "module",
   "dependencies": {
     "express": "^4.16.4",
-    "express-session": "^1.16.1"
+    "express-session": "^1.16.1",
+    "ws": "file:../.."
   }
 }
